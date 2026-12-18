@@ -1,4 +1,4 @@
-# Engineering reflection for candidate review
+# Engineering reflection
 
 ## Design and integration
 
@@ -18,8 +18,6 @@ The project uses fictional restaurants and initial-letter placeholders. Seeded d
 
 ## Debugging and AI disclosure
 
-The actual cross-layer verification followed a scroll from the browser to an HTTP request for page two and a review from the form through authenticated storage to the detail view. During review, a separate frontend state inconsistency surfaced: returning from a detail screen could display an empty search field while the list still used the previous query. Initializing the search field from the retained filter fixes the mismatch.
+My payment integration work at AgreonPay made me pay attention to whether the interface matches the state held by the server. I do not recall a specific payment incident well enough to describe its cause and fix accurately, so my concrete debugging example comes from this assessment. After opening a restaurant and returning to the discovery screen, the search field could look empty while the list still used the earlier query. The filter state survived the screen change, but the remounted search input started with an empty value. I traced the displayed value and the query sent to the API, then initialized the input from the retained filter. I rebuilt the app, repeated the navigation, and confirmed that the search field and results agreed.
 
-**Personal example to complete before submission:** Describe a frontend/backend bug you personally investigated. Identify the symptom, the request and response you inspected, the cause, and how you verified the fix.
-
-Codex generated the implementation, automated tests, screenshots, and initial documentation. The candidate should review the code, run the project and revise this reflection to describe their own decisions and experience accurately.
+I used Codex to generate the initial implementation, tests, screenshots, and documentation, and to identify and fix that state mismatch. The automated tests and a mobile browser run checked search, filtering, page loading, account creation, and review submission. I would review the implementation and run it again before making production decisions.
