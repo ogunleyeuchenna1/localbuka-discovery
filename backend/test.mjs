@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {openDatabase} from './data.mjs';
+import {appFor} from './server.mjs';
+test('discovery, paging and review permissions',async t=>{
+ const db=openDatabase(':memory:'),server=appFor(db).listen(0,'127.0.0.1');await once(server,'listening');
+ t.after(async()=>{await new Promise(resolve=>server.close(resolve));db.close()});
+ const url='http://127.0.0.1:'+server.address().port+'/api/';
+ const get=async path=>(await fetch(url+path)).json();
+ const post=(path,body,token='')=>fetch(url+path,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)});
+ const results=await get('restaurants?q=plantain&cuisine=Jollof,Suya&open=1&sort=delivery');assert.ok(results.items.length);assert.ok(results.items.every(r=>r.open&&r.cuisine==='Jollof'&&r.description.includes('plantain')));assert.deepEqual(results.items.map(r=>r.minutes),results.items.map(r=>r.minutes).sort((a,b)=>a-b));
+ const ids=[];let page=1;while(page){const data=await get('restaurants?page='+page);ids.push(...data.items.map(r=>r.id));page=data.next}assert.equal(new Set(ids).size,60);assert.equal(ids.length,60);
+ assert.equal((await fetch(url+'restaurants?price=99')).status,400);assert.equal((await fetch(url+'restaurants/999')).status,404);
+ const credentials={email:'demo@example.test',password:'demo-pass-123'},review={stars:5,comment:'Great rice'};
+ assert.equal((await post('restaurants/1/reviews',review)).status,401);
+ assert.ok((await post('signup',credentials)).ok);assert.equal((await post('signup',credentials)).status,409);
+ const {token}=await (await post('login',credentials)).json();assert.ok(token);
+ assert.equal((await post('restaurants/1/reviews',{stars:0,comment:''},token)).status,400);
+ assert.equal((await post('restaurants/1/reviews',review,token)).status,201);
+ assert.equal((await get('restaurants/1')).reviews[0].comment,review.comment);
+});
